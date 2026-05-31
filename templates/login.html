@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar — Agent Skills</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-logo">⚡ Agent Skills</div>
+      <h1 class="auth-title">Entrar</h1>
+      {% if error %}
+      <p class="auth-error">{{ error }}</p>
+      {% endif %}
+      <form method="POST" class="auth-form">
+        <label>
+          <span>Usuario</span>
+          <input type="text" name="username" required autofocus>
+        </label>
+        <label>
+          <span>Contraseña</span>
+          <input type="password" name="password" required>
+        </label>
+        <button type="submit" class="btn-primary">Entrar</button>
+      </form>
+      <p class="auth-switch">¿No tienes cuenta? <a href="{{ url_for('register') }}">Regístrate</a></p>
+    </div>
+  </div>
+</body>
+</html>

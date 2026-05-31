@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scores — Agent Skills</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <span class="nav-logo">⚡ Agent Skills</span>
+      <div class="nav-user">
+        <a href="{{ url_for('index') }}" class="nav-link">Volver al curso</a>
+        <span class="nav-username">{{ user.username }}</span>
+        <a href="{{ url_for('logout') }}" class="nav-logout">Salir</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="lesson">
+      <div class="container">
+        <div class="lesson-header">
+          <span class="lesson-number">Scores</span>
+          <h2>Tabla de resultados</h2>
+          <p class="lesson-desc">Puntajes de todos los usuarios por lección.</p>
+        </div>
+
+        <div class="scores-table-wrap">
+          <table class="scores-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Usuario</th>
+                {% for lid, lname in lesson_names.items() %}
+                <th>{{ lname }}</th>
+                {% endfor %}
+                <th>Total</th>
+                <th>Lecciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for entry in leaderboard %}
+              <tr class="{{ 'row-me' if entry.username == user.username else '' }}">
+                <td class="rank">{{ loop.index }}</td>
+                <td class="uname">{{ entry.username }}</td>
+                {% for lid in lesson_names %}
+                <td class="score-cell">
+                  {% set s = entry.scores[lid] %}
+                  {% if s.pct is not none %}
+                    <span class="score-pill {{ 'pill-green' if s.pct == 100 else 'pill-yellow' if s.pct >= 50 else 'pill-red' }}">
+                      {{ s.pct }}%
+                    </span>
+                  {% else %}
+                    <span class="score-empty">—</span>
+                  {% endif %}
+                </td>
+                {% endfor %}
+                <td class="score-cell">
+                  {% if entry.overall is not none %}
+                    <span class="score-pill {{ 'pill-green' if entry.overall == 100 else 'pill-yellow' if entry.overall >= 50 else 'pill-red' }} pill-total">
+                      {{ entry.overall }}%
+                    </span>
+                  {% else %}
+                    <span class="score-empty">—</span>
+                  {% endif %}
+                </td>
+                <td class="score-cell">{{ entry.completed }}/{{ lesson_names|length }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>Basado en el curso <strong>Introduction to Agent Skills</strong> de Anthropic</p>
+    </div>
+  </footer>
+</body>
+</html>

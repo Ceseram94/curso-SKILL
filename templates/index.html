@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent Skills — Guía Práctica</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="navbar">
+    <div class="container">
+      <span class="nav-logo">⚡ Agent Skills</span>
+      <ul class="nav-links">
+        <li><a href="#que-son">¿Qué son?</a></li>
+        <li><a href="#primer-skill">Tu primer skill</a></li>
+        <li><a href="#configuracion">Configuración</a></li>
+        <li><a href="#vs-otros">Skills vs otros</a></li>
+        <li><a href="#troubleshooting">Troubleshooting</a></li>
+        <li><a href="#compartir">Compartir</a></li>
+      </ul>
+      <div class="nav-user">
+        <a href="{{ url_for('scores') }}" class="nav-link">Scores</a>
+        <span class="nav-username">{{ user.username }}</span>
+        <a href="{{ url_for('logout') }}" class="nav-logout">Salir</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="container">
+      <h1>Agent Skills</h1>
+      <p class="hero-sub">Aprende a crear skills de Claude Code — instrucciones reutilizables que se activan automáticamente cuando las necesitas.</p>
+      <a href="#que-son" class="btn-primary">Empezar a aprender</a>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- LECCIÓN 1: QUÉ SON LOS SKILLS -->
+    <section class="lesson" id="que-son">
+      <div class="container">
+        <div class="lesson-header">
+          <span class="lesson-number">Lección 1</span>
+          <h2>¿Qué son los Skills?</h2>
+          <p class="lesson-desc">Skills son archivos markdown que le enseñan a Claude cómo manejar tareas específicas — una sola vez, y los aplica automáticamente cuando son relevantes.</p>
+        </div>
+        <div class="lesson-body">
+
+          <div class="content-block">
+            <div class="block-icon">🔁</div>
+            <div class="block-text">
+              <h3>El problema que resuelven</h3>
+              <p>¿Cuántas veces le has explicado a Claude el mismo formato de commit? ¿O cómo quieres que revise un PR? Los skills eliminan esa repetición.</p>
+            </div>
+          </div>
+
+          <div class="content-block">
+            <div class="block-icon">📁</div>
+            <div class="block-text">
+              <h3>Dónde viven</h3>
+              <p>Cada skill es una carpeta con un archivo <code>SKILL.md</code> dentro.</p>
+              <ul>
+                <li><strong>Skills personales:</strong> <code>~/.claude/skills/</code> — te siguen en todos tus proyectos</li>
+                <li><strong>Skills de proyecto:</strong> <code>.claude/skills/</code> dentro del repo — se comparten con el equipo</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">Estructura de un skill</div>
+            <pre><code>~/.claude/skills/
+└── pr-review/
+    └── SKILL.md       ← el skill
+
+.claude/skills/         ← skills del proyecto
+└── brand-guidelines/
+    └── SKILL.md</code></pre>
+          </div>
+
+          <div class="key-points">
+            <h3>Puntos clave</h3>
+            <ul>
+              <li><strong>Se activan solos:</strong> Claude compara tu mensaje con las descripciones y carga el skill que coincide</li>
+              <li><strong>Cargan bajo demanda:</strong> No llenan el contexto hasta que se necesitan</li>
+              <li><strong>Son diferentes a CLAUDE.md:</strong> CLAUDE.md carga siempre; los skills solo cuando aplican</li>
+            </ul>
+          </div>
+
+        </div>
+
+        <div class="quiz-block" data-lesson="que-son">
+          <h3 class="quiz-title">¿Entendiste la lección?</h3>
+          {% for q in quiz_questions["que-son"] %}
+          <div class="quiz-question" data-qid="{{ q.id }}">
+            <p class="quiz-q">{{ loop.index }}. {{ q.question }}</p>
+            <div class="quiz-options">
+              {% for opt in q.options %}
+              <label class="quiz-option">
+                <input type="radio" name="{{ 'que-son-' + q.id }}" value="{{ loop.index0 }}">
+                <span>{{ opt }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+          <button class="quiz-submit" onclick="submitQuiz('que-son')">Verificar respuestas</button>
+          <div class="quiz-result" id="result-que-son"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- LECCIÓN 2: TU PRIMER SKILL -->
+    <section class="lesson lesson-alt" id="primer-skill">
+      <div class="container">
+        <div class="lesson-header">
+          <span class="lesson-number">Lección 2</span>
+          <h2>Crea tu primer Skill</h2>
+          <p class="lesson-desc">Un skill es una carpeta con un SKILL.md. Aprende la estructura y cómo Claude lo descubre y usa.</p>
+        </div>
+        <div class="lesson-body">
+
+          <div class="content-block">
+            <div class="block-icon">🛠️</div>
+            <div class="block-text">
+              <h3>Pasos para crearlo</h3>
+              <ol>
+                <li>Crea la carpeta: <code>mkdir -p ~/.claude/skills/pr-description</code></li>
+                <li>Crea el archivo <code>SKILL.md</code> dentro</li>
+                <li>Escribe el frontmatter y las instrucciones</li>
+                <li>Reinicia Claude Code</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">~/.claude/skills/pr-description/SKILL.md</div>
+            <pre><code>---
+name: pr-description
+description: Escribe descripciones de pull requests. Usar cuando
+  el usuario quiera crear un PR o resumir cambios de una rama.
+---
+
+Cuando escribas una descripción de PR:
+
+1. Corre `git diff main...HEAD` para ver los cambios
+2. Escribe la descripción con este formato:
+
+## Qué
+Una oración explicando qué hace este PR.
+
+## Por qué
+Contexto breve de por qué se necesita.
+
+## Cambios
+- Bullets con cambios específicos</code></pre>
+          </div>
+
+          <div class="key-points">
+            <h3>Jerarquía de prioridad</h3>
+            <ul>
+              <li><strong>Enterprise</strong> — máxima prioridad</li>
+              <li><strong>Personal</strong> — <code>~/.claude/skills/</code></li>
+              <li><strong>Proyecto</strong> — <code>.claude/skills/</code></li>
+              <li><strong>Plugins</strong> — mínima prioridad</li>
+            </ul>
+          </div>
+
+          <div class="tip-block">
+            <span class="tip-icon">💡</span>
+            <p>Si clonas un repo con un skill del mismo nombre que uno tuyo personal, el tuyo gana (a menos que haya uno enterprise).</p>
+          </div>
+
+        <div class="quiz-block" data-lesson="primer-skill">
+          <h3 class="quiz-title">¿Entendiste la lección?</h3>
+          {% for q in quiz_questions["primer-skill"] %}
+          <div class="quiz-question" data-qid="{{ q.id }}">
+            <p class="quiz-q">{{ loop.index }}. {{ q.question }}</p>
+            <div class="quiz-options">
+              {% for opt in q.options %}
+              <label class="quiz-option">
+                <input type="radio" name="{{ 'primer-skill-' + q.id }}" value="{{ loop.index0 }}">
+                <span>{{ opt }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+          <button class="quiz-submit" onclick="submitQuiz('primer-skill')">Verificar respuestas</button>
+          <div class="quiz-result" id="result-primer-skill"></div>
+        </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- LECCIÓN 3: CONFIGURACIÓN AVANZADA -->
+    <section class="lesson" id="configuracion">
+      <div class="container">
+        <div class="lesson-header">
+          <span class="lesson-number">Lección 3</span>
+          <h2>Configuración avanzada</h2>
+          <p class="lesson-desc">Más allá del nombre y descripción: restricción de herramientas, modelo específico, y cómo organizar skills grandes.</p>
+        </div>
+        <div class="lesson-body">
+
+          <div class="content-block">
+            <div class="block-icon">📋</div>
+            <div class="block-text">
+              <h3>Campos del frontmatter</h3>
+              <ul>
+                <li><strong>name</strong> (requerido) — identificador, solo minúsculas y guiones, máx 64 chars</li>
+                <li><strong>description</strong> (requerido) — le dice a Claude cuándo usarlo, máx 1024 chars</li>
+                <li><strong>allowed-tools</strong> (opcional) — restringe qué herramientas puede usar Claude</li>
+                <li><strong>model</strong> (opcional) — modelo específico de Claude para este skill</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">Skill de solo lectura con allowed-tools</div>
+            <pre><code>---
+name: codebase-onboarding
+description: Ayuda a nuevos devs a entender el sistema.
+  Usar cuando alguien pregunte cómo funciona el código
+  o quiera orientación sobre la arquitectura.
+allowed-tools: Read, Grep, Glob, Bash
+model: sonnet
+---
+
+Explica el código sin modificar nada...</code></pre>
+          </div>
+
+          <div class="content-block">
+            <div class="block-icon">📂</div>
+            <div class="block-text">
+              <h3>Skills multi-archivo (Progressive Disclosure)</h3>
+              <p>Si tu skill necesita mucho contenido, divídelo. Mantén <code>SKILL.md</code> bajo 500 líneas y pon el detalle en archivos separados que Claude lee solo cuando los necesita.</p>
+            </div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">Estructura recomendada para skills grandes</div>
+            <pre><code>mi-skill/
+├── SKILL.md            ← instrucciones principales
+├── references/
+│   └── architecture.md ← Claude lee esto solo si se necesita
+├── scripts/
+│   └── validate.sh     ← se ejecuta, no se lee al contexto
+└── assets/
+    └── template.md</code></pre>
+          </div>
+
+        <div class="quiz-block" data-lesson="configuracion">
+          <h3 class="quiz-title">¿Entendiste la lección?</h3>
+          {% for q in quiz_questions["configuracion"] %}
+          <div class="quiz-question" data-qid="{{ q.id }}">
+            <p class="quiz-q">{{ loop.index }}. {{ q.question }}</p>
+            <div class="quiz-options">
+              {% for opt in q.options %}
+              <label class="quiz-option">
+                <input type="radio" name="{{ 'configuracion-' + q.id }}" value="{{ loop.index0 }}">
+                <span>{{ opt }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+          <button class="quiz-submit" onclick="submitQuiz('configuracion')">Verificar respuestas</button>
+          <div class="quiz-result" id="result-configuracion"></div>
+        </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- LECCIÓN 4: SKILLS VS OTROS -->
+    <section class="lesson lesson-alt" id="vs-otros">
+      <div class="container">
+        <div class="lesson-header">
+          <span class="lesson-number">Lección 4</span>
+          <h2>Skills vs otras features</h2>
+          <p class="lesson-desc">Claude Code tiene varias formas de personalizar su comportamiento. Aquí la guía para elegir la correcta.</p>
+        </div>
+        <div class="lesson-body">
+
+          <div class="comparison-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Feature</th>
+                  <th>Cuándo carga</th>
+                  <th>Cuándo usar</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>CLAUDE.md</strong></td>
+                  <td>Siempre, en toda conversación</td>
+                  <td>Estándares globales del proyecto, restricciones permanentes</td>
+                </tr>
+                <tr>
+                  <td><strong>Skills</strong></td>
+                  <td>Bajo demanda, cuando coincide con tu request</td>
+                  <td>Conocimiento específico por tarea</td>
+                </tr>
+                <tr>
+                  <td><strong>Subagents</strong></td>
+                  <td>Contexto aislado separado</td>
+                  <td>Delegar trabajo en contexto independiente</td>
+                </tr>
+                <tr>
+                  <td><strong>Hooks</strong></td>
+                  <td>Disparados por eventos (guardar archivo, etc.)</td>
+                  <td>Operaciones automáticas en respuesta a acciones</td>
+                </tr>
+                <tr>
+                  <td><strong>MCP Servers</strong></td>
+                  <td>Herramientas externas</td>
+                  <td>Integraciones con sistemas externos</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="tip-block">
+            <span class="tip-icon">💡</span>
+            <p>Una configuración típica usa todo: <strong>CLAUDE.md</strong> para estándares siempre activos, <strong>skills</strong> para expertise por tarea, <strong>hooks</strong> para automatización por eventos, y <strong>subagents</strong> para trabajo delegado.</p>
+          </div>
+
+        <div class="quiz-block" data-lesson="vs-otros">
+          <h3 class="quiz-title">¿Entendiste la lección?</h3>
+          {% for q in quiz_questions["vs-otros"] %}
+          <div class="quiz-question" data-qid="{{ q.id }}">
+            <p class="quiz-q">{{ loop.index }}. {{ q.question }}</p>
+            <div class="quiz-options">
+              {% for opt in q.options %}
+              <label class="quiz-option">
+                <input type="radio" name="{{ 'vs-otros-' + q.id }}" value="{{ loop.index0 }}">
+                <span>{{ opt }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+          <button class="quiz-submit" onclick="submitQuiz('vs-otros')">Verificar respuestas</button>
+          <div class="quiz-result" id="result-vs-otros"></div>
+        </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- LECCIÓN 5: TROUBLESHOOTING -->
+    <section class="lesson" id="troubleshooting">
+      <div class="container">
+        <div class="lesson-header">
+          <span class="lesson-number">Lección 5</span>
+          <h2>Troubleshooting</h2>
+          <p class="lesson-desc">Cuando los skills no funcionan como esperas, el problema suele caer en pocos patrones. Aquí cómo diagnosticarlos.</p>
+        </div>
+        <div class="lesson-body">
+
+          <div class="content-block">
+            <div class="block-icon">🔍</div>
+            <div class="block-text">
+              <h3>El skill no se activa</h3>
+              <p>La causa casi siempre es la descripción. Claude usa matching semántico, así que si tu mensaje no se solapa con las palabras de la descripción, no hay match.</p>
+              <ul>
+                <li>Agrega frases que uses naturalmente al hacer requests</li>
+                <li>Prueba variaciones: "ayúdame a perfilar esto", "¿por qué está lento?", "hazlo más rápido"</li>
+                <li>Si alguna variación falla, añade esas palabras a la descripción</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="content-block">
+            <div class="block-icon">❌</div>
+            <div class="block-text">
+              <h3>El skill no carga</h3>
+              <ul>
+                <li>El archivo debe llamarse exactamente <code>SKILL.md</code> (mayúsculas en SKILL)</li>
+                <li>Debe estar dentro de una carpeta nombrada, no directamente en <code>skills/</code></li>
+                <li>Corre <code>claude --debug</code> para ver errores de carga</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">Checklist rápido</div>
+            <pre><code>¿No se activa?     → Mejora la descripción, agrega trigger phrases
+¿No carga?         → Revisa ruta y nombre del archivo (SKILL.md)
+¿Skill incorrecto? → Haz las descripciones más distintas entre sí
+¿Conflicto?        → Revisa jerarquía de prioridad, renombra
+¿Error en runtime? → Revisa dependencias, permisos (chmod +x), paths</code></pre>
+          </div>
+
+        <div class="quiz-block" data-lesson="troubleshooting">
+          <h3 class="quiz-title">¿Entendiste la lección?</h3>
+          {% for q in quiz_questions["troubleshooting"] %}
+          <div class="quiz-question" data-qid="{{ q.id }}">
+            <p class="quiz-q">{{ loop.index }}. {{ q.question }}</p>
+            <div class="quiz-options">
+              {% for opt in q.options %}
+              <label class="quiz-option">
+                <input type="radio" name="{{ 'troubleshooting-' + q.id }}" value="{{ loop.index0 }}">
+                <span>{{ opt }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+          <button class="quiz-submit" onclick="submitQuiz('troubleshooting')">Verificar respuestas</button>
+          <div class="quiz-result" id="result-troubleshooting"></div>
+        </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- LECCIÓN 6: COMPARTIR SKILLS -->
+    <section class="lesson lesson-alt" id="compartir">
+      <div class="container">
+        <div class="lesson-header">
+          <span class="lesson-number">Lección 6</span>
+          <h2>Compartir Skills</h2>
+          <p class="lesson-desc">Un skill que solo usas tú es útil. Compartido con tu equipo u organización, se vuelve un estándar. Hay tres formas de distribuirlos.</p>
+        </div>
+        <div class="lesson-body">
+
+          <div class="content-block">
+            <div class="block-icon">🗂️</div>
+            <div class="block-text">
+              <h3>1. Commit al repositorio</h3>
+              <p>La forma más simple: pon los skills en <code>.claude/skills/</code> y haz commit. Cualquiera que clone el repo los recibe automáticamente, sin instalación extra. Las actualizaciones llegan en el siguiente <code>git pull</code>.</p>
+              <ul>
+                <li>Ideal para estándares de equipo y workflows del proyecto</li>
+                <li>Se versiona junto al código en Git</li>
+                <li>Cero fricción para nuevos integrantes</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="content-block">
+            <div class="block-icon">🔌</div>
+            <div class="block-text">
+              <h3>2. Plugins</h3>
+              <p>Los plugins permiten distribuir skills entre proyectos y equipos vía un marketplace. El plugin tiene su propio directorio <code>skills/</code> con la misma estructura que <code>.claude/skills/</code>.</p>
+              <ul>
+                <li>Útil cuando los skills no son específicos a un proyecto</li>
+                <li>La comunidad puede descubrirlos e instalarlos</li>
+                <li>Prioridad más baja que personal y proyecto</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="content-block">
+            <div class="block-icon">🏢</div>
+            <div class="block-text">
+              <h3>3. Enterprise managed settings</h3>
+              <p>Los administradores pueden desplegar skills a toda la organización. Los enterprise skills tienen la <strong>máxima prioridad</strong> — sobreescriben personal, proyecto y plugins con el mismo nombre.</p>
+              <ul>
+                <li>Para estándares obligatorios y cumplimiento normativo</li>
+                <li>Soporta <code>strictKnownMarketplaces</code> para controlar qué plugins se pueden instalar</li>
+                <li>La palabra clave es "debe" — si es opcional, usa otra vía</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">Enterprise: strictKnownMarketplaces</div>
+            <pre><code>"strictKnownMarketplaces": [
+  {
+    "source": "github",
+    "repo": "acme-corp/approved-plugins"
+  },
+  {
+    "source": "npm",
+    "package": "@acme-corp/compliance-plugins"
+  }
+]</code></pre>
+          </div>
+
+          <div class="content-block">
+            <div class="block-icon">⚠️</div>
+            <div class="block-text">
+              <h3>Subagents y skills: el gotcha</h3>
+              <p>Los subagents <strong>no heredan skills automáticamente</strong>. Cuando delegas una tarea a un subagent, empieza con contexto limpio — tus skills no están ahí.</p>
+              <ul>
+                <li><strong>Built-in agents</strong> (Explorer, Plan, Verify) — no pueden usar skills en absoluto</li>
+                <li><strong>Custom subagents</strong> en <code>.claude/agents/</code> — sí pueden, pero debes listar los skills explícitamente en el frontmatter</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">.claude/agents/frontend-reviewer.md</div>
+            <pre><code>---
+name: frontend-security-accessibility-reviewer
+description: Revisa código frontend para accesibilidad y seguridad.
+tools: Bash, Glob, Grep, Read, WebFetch, Skill
+model: sonnet
+skills: accessibility-audit, performance-check
+---
+
+Revisa el código aplicando los skills listados...</code></pre>
+          </div>
+
+          <div class="key-points">
+            <h3>Puntos clave</h3>
+            <ul>
+              <li><strong>Git (repo):</strong> compartir con el equipo, skills del proyecto</li>
+              <li><strong>Plugin:</strong> distribuir a la comunidad, reutilizable entre proyectos</li>
+              <li><strong>Enterprise:</strong> estándares obligatorios, máxima prioridad</li>
+              <li><strong>Subagents:</strong> debes declarar explícitamente los skills en el campo <code>skills:</code> del frontmatter del agente</li>
+            </ul>
+          </div>
+
+        <div class="quiz-block" data-lesson="compartir">
+          <h3 class="quiz-title">¿Entendiste la lección?</h3>
+          {% for q in quiz_questions["compartir"] %}
+          <div class="quiz-question" data-qid="{{ q.id }}">
+            <p class="quiz-q">{{ loop.index }}. {{ q.question }}</p>
+            <div class="quiz-options">
+              {% for opt in q.options %}
+              <label class="quiz-option">
+                <input type="radio" name="{{ 'compartir-' + q.id }}" value="{{ loop.index0 }}">
+                <span>{{ opt }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+          <button class="quiz-submit" onclick="submitQuiz('compartir')">Verificar respuestas</button>
+          <div class="quiz-result" id="result-compartir"></div>
+        </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>Basado en el curso <strong>Introduction to Agent Skills</strong> de Anthropic · Hecho con HTML/CSS/JS vanilla</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/quiz.js') }}"></script>
+</body>
+</html>
